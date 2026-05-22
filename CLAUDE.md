@@ -74,7 +74,7 @@ Axios 实例，`baseURL: '/api'`. 请求拦截器从 localStorage `loginUser` �
 | Blueprint | 路径前缀 | 说明 |
 |---|---|---|
 | login_bp | `/login` | 登录认证 |
-| dept_bp | `/depts` | 仿真资源管理 — 简单 CRUD，全量查询无分页 |
+| dept_bp | `/depts` | 仿真资源管理 — 全量查询无分页，支持文件上传/下载，唯一使用 multipart/form-data 的路由 |
 | emp_bp | `/emps` | 用户管理 — 分页+搜索，密码 bcrypt 处理，批量删除 |
 | clazz_bp | `/clazzs` | 班级管理 — 分页+搜索，JOIN emp 取班主任名，计算在读状态 |
 | student_bp | `/students` | 学员管理 — 分页+搜索，JOIN clazz 取班级名，违纪记录 |
@@ -115,6 +115,18 @@ SQLite 文件位于 `data/tlias.db`，WAL 模式，外键开启。四张表，�
 
 ### camelize (`utils/camelize.py`)
 Python 版递归 key 转换器。SQLite 返回 snake_case 列名（如 `update_time`），`camelize()` 将 dict 的 key 转为 camelCase（`updateTime`）以匹配前端。report 接口不使用 camelize，因其手动构造返回值时已用 camelCase key。
+
+### 仿真资源文件上传 (`routes/dept.py`)
+dept 是唯一使用 `multipart/form-data`（通过 `request.form` / `request.files`）而非 JSON 的路由模块。文件保存至 `tlias-backend-python/uploads/`（UUID 重命名以防冲突），允许扩展名：zip/pdf/png/jpg/jpeg/doc/docx/ppt/pptx/txt/rar/7z。提供 `GET /depts/file/<filename>` 下载端点。更新时通过 `keepFile` flag 控制是否保留旧文件；删除时同步删除物理文件。
+
+### SQL 计算字段
+部分查询在 SQL 层计算派生字段，而非 Python 后处理：
+- **clazz** 列表：`CASE WHEN end_date >= date('now') THEN '在读' ELSE '已结课' END AS status`
+- **emp** 列表：`GROUP_CONCAT(c.name, '、')` 聚合班级名、`COALESCE(SUM(stud_count), 0)` 聚合学员总数
+- **student** 列表：通过 `LEFT JOIN clazz LEFT JOIN emp` 两跳获取 `clazzName` 和 `masterName`
+
+### 数据库连接管理
+每次请求通过 `get_db()` 获取新连接，请求结束时显式 `conn.close()`（无连接池）。批量删除操作使用 `conn.execute('BEGIN')` 显式开启事务。外键约束 `ON DELETE SET NULL`，删除 emp 或 clazz 时只置空引用字段，不级联删除。
 
 ## CI/CD
 

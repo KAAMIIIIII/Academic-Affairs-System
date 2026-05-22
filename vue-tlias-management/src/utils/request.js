@@ -1,11 +1,16 @@
 import axios from 'axios'
 import { ElMessage } from 'element-plus'
 import router from '../router'
+import { demoAdapter } from '@/api/demoData'
+
+// GitHub Pages 部署时无后端，使用模拟数据
+const isDemo = window.location.hostname !== 'localhost'
 
 //创建axios实例对象
 const request = axios.create({
   baseURL: '/api',
-  timeout: 600000
+  timeout: 600000,
+  adapter: isDemo ? demoAdapter : undefined
 })
 
 //axios的请求 request 拦截器, 每次请求获取localStorage中的loginUser, 从中获取到token, 在请求头token中携带到服务端

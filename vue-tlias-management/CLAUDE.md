@@ -16,7 +16,7 @@ npm run lint         # ESLint 检查 .vue/.js/.jsx/.cjs/.mjs，自动修复
 
 ## 项目架构
 
-Vue 3 + Vite 单页应用，使用 Element Plus 组件库、Pinia 状态管理、Vue Router 路由。后端为独立的 Node.js (Express) 或 Python (Flask) 服务，通过 Vite 代理转发请求。详见根目录 CLAUDE.md。
+Vue 3 + Vite 单页应用，使用 Element Plus 组件库、Pinia 状态管理、Vue Router 路由。后端为独立的 Python Flask 服务，通过 Vite 代理转发请求。详见根目录 CLAUDE.md。
 
 ### API 层 (`src/utils/request.js`)
 
