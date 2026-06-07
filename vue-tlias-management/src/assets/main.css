@@ -1,3 +1,180 @@
+:root {
+  font-family: "Inter", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+  color: #17352f;
+  background: #eef4f2;
+  --el-color-primary: #0f766e;
+  --el-color-primary-light-3: #2dd4bf;
+  --el-color-primary-light-5: #5eead4;
+  --el-color-primary-light-7: #99f6e4;
+  --el-color-primary-light-9: #ecfdf5;
+  --el-color-primary-dark-2: #115e59;
+  --el-border-radius-base: 8px;
+}
+
 * {
-  margin: 0px;
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  background: #eef4f2;
+}
+
+#app {
+  min-height: 100vh;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+.content-panel > h1,
+.content-panel #title {
+  margin: 0 0 18px;
+  color: #17352f;
+  font-size: 24px;
+  line-height: 1.3;
+  font-weight: 700;
+}
+
+.content-panel > h1::after,
+.content-panel #title::after {
+  content: "";
+  display: block;
+  width: 42px;
+  height: 3px;
+  margin-top: 10px;
+  border-radius: 999px;
+  background: #0f766e;
+}
+
+.content-panel > .el-form,
+.content-panel .demo-form-inline {
+  margin-bottom: 18px;
+  padding: 18px 18px 4px;
+  border: 1px solid #dbe7e2;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 12px 28px rgba(33, 70, 61, 0.06);
+}
+
+.content-panel .el-form--inline .el-form-item {
+  margin-right: 16px;
+  margin-bottom: 14px;
+}
+
+.content-panel .el-input,
+.content-panel .el-select,
+.content-panel .el-date-editor {
+  min-width: 190px;
+}
+
+.content-panel .el-button {
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.content-panel > .el-button {
+  margin-bottom: 14px;
+}
+
+.content-panel .el-button + .el-button {
+  margin-left: 8px;
+}
+
+.el-table {
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 14px 34px rgba(33, 70, 61, 0.08);
+}
+
+.el-table th.el-table__cell {
+  height: 48px;
+  color: #385e55;
+  background: #f0f7f4 !important;
+  font-weight: 700;
+}
+
+.el-table td.el-table__cell {
+  height: 52px;
+}
+
+.el-table .el-table__cell {
+  border-color: #e5eeeb !important;
+}
+
+.el-table__row:hover > td.el-table__cell {
+  background: #f8fbfa !important;
+}
+
+.el-pagination {
+  justify-content: flex-end;
+  margin-top: 18px;
+  padding: 14px;
+  border: 1px solid #dbe7e2;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.el-dialog {
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.el-dialog__header {
+  margin-right: 0;
+  padding: 20px 22px 14px;
+  border-bottom: 1px solid #edf3f1;
+}
+
+.el-dialog__title {
+  color: #17352f;
+  font-weight: 700;
+}
+
+.el-dialog__body {
+  padding: 22px;
+}
+
+.el-dialog__footer {
+  padding: 14px 22px 20px;
+  border-top: 1px solid #edf3f1;
+}
+
+.el-upload-dragger {
+  border-radius: 8px;
+  background: #f8fbfa;
+}
+
+.el-message-box {
+  border-radius: 8px;
+}
+
+a {
+  color: #0f766e;
+}
+
+@media (max-width: 760px) {
+  .content-panel .el-form--inline .el-form-item,
+  .content-panel .el-form--inline .el-form-item__content,
+  .content-panel .el-input,
+  .content-panel .el-select,
+  .content-panel .el-date-editor {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .content-panel > .el-form,
+  .content-panel .demo-form-inline {
+    padding: 14px 14px 0;
+  }
+
+  .el-pagination {
+    justify-content: flex-start;
+    overflow-x: auto;
+  }
 }

@@ -21,11 +21,18 @@ pip install -r requirements.txt   # 安装依赖
 python app.py                      # 启动服务，监听 http://localhost:8080
 ```
 
-无需测试套件。首次启动自动创建 `data/tlias.db`（SQLite，WAL 模式）和默认管理员 (`admin` / `admin123`，bcrypt 加密)。前端开发时 Vite 将 `/api` 请求代理到 `http://localhost:8080` 并去掉 `/api` 前缀，需前后端同时启动。
+运行时要求：Node 18+（参考 CI），Python 3.8+（bcrypt 4.1 / Flask 3.0）。
 
-## 演示模式
+无需测试套件。后端首次启动自动创建 `tlias-backend-python/data/tlias.db`（SQLite，WAL 模式）和默认管理员 (`admin` / `admin123`，bcrypt 加密)。前端开发时 Vite 将 `/api` 请求代理到 `http://localhost:8080` 并去掉 `/api` 前缀，需前后端同时启动。
 
-登录页 `views/login/index.vue` 内置演示模式：当 `window.location.hostname !== 'localhost'` 时，跳过真实后端请求，使用硬编码 `admin/admin123` 直接写入 localStorage 的 `loginUser`。此设计用于 GitHub Pages 部署（无后端）。修改认证逻辑时需同时考虑两种模式。
+## 演示模式（GitHub Pages 部署）
+
+演示模式有两层机制，均在 `hostname !== 'localhost'` 时激活：
+
+1. **Axios 适配器层** (`src/utils/request.js`)：导入 `demoAdapter`（来自 `src/api/demoData.js`），作为自定义 Axios adapter，拦截所有 API 请求并返回模拟数据。这是主要机制。
+2. **登录页层** (`views/login/index.vue`)：登录时直接校验 `admin/admin123`，写入 `{ token: 'demo', name: '管理员' }` 到 localStorage，同时 Axios adapter 的 `/login` 兜底也返回相同 token。
+
+`demoData.js` (~420 行) 包含完整的内存 mock 后端：8 名员工、6 个班级、67 名学员、8 个仿真资源，支持所有 CRUD 操作和报表接口的模拟数据。修改认证逻辑或 API 响应格式时，需同时更新 `demoData.js` 的 `handleRequest()` 函数。
 
 ## 前端架构 (`vue-tlias-management/`)
 
@@ -39,7 +46,9 @@ python app.py                      # 启动服务，监听 http://localhost:8080
 - `router.beforeEach` 守卫：非登录页未登录 → `/login`
 
 ### API 层 (`src/utils/request.js`)
-Axios 实例，`baseURL: '/api'`. 请求拦截器从 localStorage `loginUser` 取 token 放入 `config.headers.token`；响应拦截器解包 `response.data`，401 时跳转 `/login`。
+Axios 实例，`baseURL: '/api'`，`timeout: 600000`。请求拦截器从 localStorage `loginUser` 取 token 放入 `config.headers.token`；响应拦截器解包 `response.data`，401 时跳转 `/login`。
+
+非 localhost 时使用 `demoAdapter`（自定义 Axios adapter）拦截所有请求，由 `src/api/demoData.js` 提供完整的内存 mock 数据。`demoData.js` 的 `handleRequest()` 函数模拟了所有后端路由（RESTful CRUD、分页、搜索过滤、报表聚合），是演示模式的核心。
 
 `src/api/` 下各模块（`login.js`, `dept.js`, `emp.js`, `clazz.js`, `stu.js`, `report.js`）导入共享 request 实例，导出 API 函数。
 
@@ -68,6 +77,7 @@ Axios 实例，`baseURL: '/api'`. 请求拦截器从 localStorage `loginUser` �
 - Flask + CORS，Blueprint 方式注册路由
 - 启动时自动调用 `init_db()` 建表并创建默认管理员
 - 全局错误处理返回 `{ code: 0, msg, data: null }`
+- `debug=False`（生产模式，无自动重载）
 
 ### 路由分组（`/login` 无需鉴权，其余均需 `@auth_required`）
 
@@ -107,6 +117,7 @@ SQLite 文件位于 `data/tlias.db`，WAL 模式，外键开启。四张表，�
 - `generate_token(userId, name)` → HS256 签名，24h 过期
 - `verify_token(token)` → 解码，失败抛异常
 - `@auth_required` 装饰器：从 `request.headers.token` 取 token，验证后注入 `request.user_id` / `request.user_name`；OPTIONS 请求直接放行
+- **注意**：JWT 密钥 `tlias-secret-key-2024-project-intelligent-agriculture` 硬编码在 `utils/jwt_util.py`，非生产级安全配置
 
 ### 响应格式
 所有接口统一返回 `{ code: 1|0, msg: string, data: any }`。`code: 1` 成功，`code: 0` 失败。

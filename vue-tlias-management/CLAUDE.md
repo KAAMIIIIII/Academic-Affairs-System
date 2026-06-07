@@ -24,6 +24,8 @@ Axios 实例，`baseURL: '/api'`，包含两个拦截器：
 - **请求拦截器**：从 localStorage 读取 `loginUser`，将 token 附加到 `config.headers.token`
 - **响应拦截器**：成功时解包 `response.data`；遇到 401 时提示错误并跳转到 `/login`
 
+非 localhost 环境（GitHub Pages）下，通过自定义 `demoAdapter`（`src/api/demoData.js`）拦截所有请求，提供完整的内存 mock 后端。`demoData.js` 的 `handleRequest()` 函数模拟了所有后端路由，包括 CRUD、分页、搜索过滤和报表聚合。
+
 `src/api/` 下各模块导入共享的 `request` 实例，导出调用后端接口的函数。例如 `src/api/dept.js` 导出了 `queryAllApi`、`addDeptApi`、`queryInfoApi`、`updateDeptApi`、`deleteDeptApi`。
 
 ### 路由 (`src/router/index.js`)
