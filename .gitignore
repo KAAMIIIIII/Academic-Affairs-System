@@ -39,6 +39,11 @@ coverage
 # Uploaded files (local only)
 uploads/
 
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
 # Database
 *.db
 *.db-shm
@@ -46,5 +51,9 @@ uploads/
 # 保留演示数据库（含虚构的示例数据）
 !tlias-backend-python/data/tlias.db
 
+# Claude/Codex instruction files (local only)
+CLAUDE.md
+AGENTS.md
+
 # Claude local settings
-.claude/
+.claude/settings.local.json

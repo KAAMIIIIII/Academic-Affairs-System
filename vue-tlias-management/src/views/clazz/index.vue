@@ -26,6 +26,7 @@ const subjects = ref([{ name: 'Java', value: 1 },{ name: '前端', value: 2 },{ 
 let searchClazz = ref({begin: null, end: null, name: '', masterId: ''})
 //列表展示数据
 let tableData = ref([])
+const loading = ref(false)
 
 //钩子函数 - 页面加载时触发
 onMounted(() => {
@@ -33,9 +34,9 @@ onMounted(() => {
   queryAllEmp()
 })
 
-//所有的员工数据
+//所有的教师数据
 let emps = ref([])
-//加载所有的员工数据
+//加载所有的教师数据
 const queryAllEmp = async () => {
   let result = await queryAllEmpApi()
   if(result.code) {
@@ -48,6 +49,7 @@ const pagination = ref({currentPage: 1, pageSize: 10, total: 0})
 //每页展示记录数发生变化时触发
 const handleSizeChange = (pageSize) => {
   pagination.value.pageSize = pageSize
+  pagination.value.currentPage = 1
   queryPage()
 }
 //当前页码发生变化时触发
@@ -58,18 +60,23 @@ const handleCurrentChange = (page) => {
 
 //分页条件查询
 const queryPage = async () => {
-  const result = await queryPageApi(
-      toDateString(searchClazz.value.begin),
-      toDateString(searchClazz.value.end),
-      searchClazz.value.name,
-      searchClazz.value.masterId,
-      pagination.value.currentPage,
-      pagination.value.pageSize
-  );
+  loading.value = true
+  try {
+    const result = await queryPageApi(
+        toDateString(searchClazz.value.begin),
+        toDateString(searchClazz.value.end),
+        searchClazz.value.name,
+        searchClazz.value.masterId,
+        pagination.value.currentPage,
+        pagination.value.pageSize
+    );
 
-  if(result.code) {
-    tableData.value = result.data.rows
-    pagination.value.total = result.data.total
+    if(result.code) {
+      tableData.value = result.data.rows
+      pagination.value.total = result.data.total
+    }
+  } finally {
+    loading.value = false
   }
 }
 
@@ -86,7 +93,7 @@ const clear = () => {
 let dialogFormVisible = ref(false) //控制新增/修改的对话框的显示与隐藏
 let labelWidth = ref(80) //form表单label的宽度
 let formTitle = ref('') //表单的标题
-//员工对象-表单数据绑定
+//教师对象-表单数据绑定
 let clazz = ref({
   id: '',
   name: '',
@@ -141,7 +148,7 @@ const clazzFormRef = ref()
 const rules = ref({
   name: [
     { required: true, message: '班级名称为必填项', trigger: 'blur' },
-    { min: 4, max: 30, message: '用户名长度为4-30个字', trigger: 'blur' }
+    { min: 4, max: 30, message: '班级名称长度为4-30个字', trigger: 'blur' }
   ],
   room: [
     { min: 1, max: 20, message: '班级教室长度为1-20个字', trigger: 'blur' }
@@ -248,7 +255,7 @@ const delById = async (id) => {
     <br><br>
     
     <!-- 列表展示 -->
-    <el-table :data="tableData" border style="width: 100%" fit>
+    <el-table :data="tableData" border style="width: 100%" fit v-loading="loading">
       <el-table-column type="index" label="序号" width="55" align="center"/>
       <el-table-column prop="name" label="班级名称" align="center" width="200px" />
       <el-table-column prop="room" label="班级教室" align="center" width="100px"/>
@@ -280,7 +287,7 @@ const delById = async (id) => {
 
 
   
-  <!-- 新增/修改员工对话框 -->
+  <!-- 新增/修改教师对话框 -->
   <el-dialog v-model="dialogFormVisible" :title="formTitle" width="35%">
     <el-form :model="clazz" ref="clazzFormRef" :rules="rules">
       <el-form-item label="班级名称" :label-width="labelWidth" prop="name">

@@ -1,68 +1,68 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { useRoute, useRouter } from 'vue-router'
+import { computed, onMounted, ref } from "vue";
+import { ElMessage, ElMessageBox } from "element-plus";
+import { useRoute, useRouter } from "vue-router";
 
-const router = useRouter()
-const route = useRoute()
+const router = useRouter();
+const route = useRoute();
 
-const loginName = ref('')
+const loginName = ref("");
 
 const navGroups = [
   {
-    title: '工作台',
-    icon: 'DataBoard',
-    items: [{ path: '/index', label: '首页概览', icon: 'Promotion' }]
+    title: "工作台",
+    icon: "DataBoard",
+    items: [{ path: "/index", label: "首页概览", icon: "Promotion" }],
   },
   {
-    title: '教学管理',
-    icon: 'Reading',
+    title: "教学管理",
+    icon: "Reading",
     items: [
-      { path: '/clazz', label: '班级管理', icon: 'HomeFilled' },
-      { path: '/stu', label: '学员管理', icon: 'UserFilled' }
-    ]
+      { path: "/clazz", label: "班级管理", icon: "HomeFilled" },
+      { path: "/stu", label: "学员管理", icon: "UserFilled" },
+    ],
   },
   {
-    title: '资源与用户',
-    icon: 'Operation',
+    title: "资源与用户",
+    icon: "Operation",
     items: [
-      { path: '/dept', label: '仿真资源', icon: 'FolderOpened' },
-      { path: '/emp', label: '用户管理', icon: 'Avatar' }
-    ]
+      { path: "/dept", label: "仿真资源", icon: "FolderOpened" },
+      { path: "/emp", label: "教师管理", icon: "Avatar" },
+    ],
   },
   {
-    title: '数据分析',
-    icon: 'Histogram',
-    items: [{ path: '/report/stu', label: '学员统计', icon: 'PieChart' }]
-  }
-]
+    title: "数据分析",
+    icon: "Histogram",
+    items: [{ path: "/report/stu", label: "学员统计", icon: "PieChart" }],
+  },
+];
 
 const currentTitle = computed(() => {
   for (const group of navGroups) {
-    const item = group.items.find((nav) => nav.path === route.path)
-    if (item) return item.label
+    const item = group.items.find((nav) => nav.path === route.path);
+    if (item) return item.label;
   }
-  return '首页概览'
-})
+  return "首页概览";
+});
 
 onMounted(() => {
-  const loginUser = JSON.parse(localStorage.getItem('loginUser'))
+  const loginUser = JSON.parse(localStorage.getItem("loginUser"));
   if (loginUser) {
-    loginName.value = loginUser.name
+    loginName.value = loginUser.name;
   }
-})
+});
 
 const logout = () => {
-  ElMessageBox.confirm('确认退出登录吗?', '提示', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消',
-    type: 'warning'
+  ElMessageBox.confirm("确认退出登录吗?", "提示", {
+    confirmButtonText: "确定",
+    cancelButtonText: "取消",
+    type: "warning",
   }).then(() => {
-    ElMessage.success('退出登录成功')
-    localStorage.removeItem('loginUser')
-    router.push('/login')
-  })
-}
+    ElMessage.success("退出登录成功");
+    localStorage.removeItem("loginUser");
+    router.push("/login");
+  });
+};
 </script>
 
 <template>
@@ -81,7 +81,11 @@ const logout = () => {
       <el-menu router :default-active="route.path" class="side-menu">
         <template v-for="group in navGroups" :key="group.title">
           <div class="menu-section">{{ group.title }}</div>
-          <el-menu-item v-for="item in group.items" :key="item.path" :index="item.path">
+          <el-menu-item
+            v-for="item in group.items"
+            :key="item.path"
+            :index="item.path"
+          >
             <el-icon>
               <component :is="item.icon" />
             </el-icon>
@@ -103,7 +107,7 @@ const logout = () => {
           </div>
           <div class="user-copy">
             <span>当前账号</span>
-            <strong>{{ loginName || '管理员' }}</strong>
+            <strong>{{ loginName || "管理员" }}</strong>
           </div>
           <el-button text class="logout-button" @click="logout">
             <el-icon><SwitchButton /></el-icon>
@@ -268,6 +272,8 @@ const logout = () => {
 .content-panel {
   flex: 1;
   min-width: 0;
+  min-height: 0;
+  overflow: auto;
   padding: 24px 28px 34px;
 }
 

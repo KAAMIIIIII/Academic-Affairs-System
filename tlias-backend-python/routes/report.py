@@ -12,7 +12,7 @@ DEGREE_NAMES = {1: '初中', 2: '高中', 3: '大专', 4: '本科', 5: '硕士',
 @auth_required
 def emp_job_data():
     conn = get_db()
-    rows = conn.execute('SELECT job, COUNT(*) AS count FROM emp GROUP BY job').fetchall()
+    rows = conn.execute("SELECT job, COUNT(*) AS count FROM emp WHERE username != 'admin' GROUP BY job").fetchall()
     conn.close()
     job_list = [JOB_NAMES.get(r['job'], '其他') for r in rows]
     data_list = [r['count'] for r in rows]
@@ -24,7 +24,7 @@ def emp_job_data():
 def emp_gender_data():
     conn = get_db()
     rows = conn.execute(
-        "SELECT CASE WHEN gender = 1 THEN '男' ELSE '女' END AS name, COUNT(*) AS value FROM emp GROUP BY gender"
+        "SELECT CASE WHEN gender = 1 THEN '男' ELSE '女' END AS name, COUNT(*) AS value FROM emp WHERE username != 'admin' GROUP BY gender"
     ).fetchall()
     conn.close()
     return jsonify({'code': 1, 'msg': 'success', 'data': [dict(r) for r in rows]})

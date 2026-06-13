@@ -90,5 +90,16 @@ def init_db():
         except Exception:
             pass
 
+    # 创建性能索引
+    conn.executescript("""
+        CREATE INDEX IF NOT EXISTS idx_clazz_master_id ON clazz(master_id);
+        CREATE INDEX IF NOT EXISTS idx_student_clazz_id ON student(clazz_id);
+        CREATE INDEX IF NOT EXISTS idx_student_name ON student(name);
+        CREATE INDEX IF NOT EXISTS idx_student_degree ON student(degree);
+        CREATE INDEX IF NOT EXISTS idx_emp_name ON emp(name);
+        CREATE INDEX IF NOT EXISTS idx_emp_job ON emp(job);
+        CREATE INDEX IF NOT EXISTS idx_dept_name ON dept(name);
+    """)
+
     conn.commit()
     conn.close()

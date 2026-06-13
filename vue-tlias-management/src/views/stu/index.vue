@@ -15,6 +15,7 @@ const whethers = ref([{ name: '是', value: 1 }, { name: '否', value: 0 }])
 let searchStu = ref({clazzId: '',degree: '',name: ''}) 
 //列表展示数据
 let tableData = ref([])
+const loading = ref(false)
 
 //钩子函数 - 页面加载时触发
 onMounted(() => {
@@ -45,6 +46,7 @@ const pagination = ref({currentPage: 1, pageSize: 10, total: 0})
 //每页展示记录数发生变化时触发
 const handleSizeChange = (pageSize) => {
   pagination.value.pageSize = pageSize
+  pagination.value.currentPage = 1
   queryPage()
 }
 //当前页码发生变化时触发
@@ -55,17 +57,22 @@ const handleCurrentChange = (page) => {
 
 //分页条件查询
 const queryPage = async () => {
-  const result = await queryPageApi(
-      searchStu.value.clazzId,
-      searchStu.value.degree,
-      searchStu.value.name,
-      pagination.value.currentPage,
-      pagination.value.pageSize
-  );
+  loading.value = true
+  try {
+    const result = await queryPageApi(
+        searchStu.value.clazzId,
+        searchStu.value.degree,
+        searchStu.value.name,
+        pagination.value.currentPage,
+        pagination.value.pageSize
+    );
 
-  if(result.code) {
-    tableData.value = result.data.rows
-    pagination.value.total = result.data.total
+    if(result.code) {
+      tableData.value = result.data.rows
+      pagination.value.total = result.data.total
+    }
+  } finally {
+    loading.value = false
   }
 }
 
@@ -132,23 +139,26 @@ const stuFormRef = ref()
 const rules = ref({
   name: [
     { required: true, message: '姓名为必填项', trigger: 'blur' },
-    { min: 2, max: 10, message: '姓名长度为2-20个字', trigger: 'blur' }
+    { min: 2, max: 10, message: '姓名长度为2-10个字', trigger: 'blur' }
   ],
   no: [
     { required: true, message: '学号为必填项', trigger: 'blur' },
-    { min: 10, max: 10, message: '学号长度为10个字', trigger: 'blur' }
+    { min: 5, max: 20, message: '学号长度为5-20个字', trigger: 'blur' }
   ],
   gender: [{ required: true, message: '性别为必填项', trigger: 'change' }],
   phone: [
     { required: true, message: '手机号为必填项', trigger: 'blur' },
-    { pattern: /^1[3-9]\d{9}$/g, message: '请输入合法的手机号', trigger: 'blur' }
+    { pattern: /^1[3-9]\d{9}$/, message: '请输入合法的手机号', trigger: 'blur' }
   ],
   idCard: [
     { required: true, message: '身份证号为必填项', trigger: 'blur' },
-    { pattern: /^\d{18}$/g, message: '请输入合法的身份证号', trigger: 'blur' }
+    { pattern: /^\d{18}$/, message: '请输入合法的身份证号', trigger: 'blur' }
   ],
   isCollege: [
     { required: true, message: '是否院校学员为必填项', trigger: 'change' }
+  ],
+  degree: [
+    { required: true, message: '最高学历为必填项', trigger: 'change' }
   ]
 })
 
@@ -203,7 +213,7 @@ const delById = async (id) => {
     })
 }
 
-//批量删除员工
+//批量删除教师
 const delByIds = async () => {
   ElMessageBox.confirm('您确认删除此数据吗?' , '删除学生', {confirmButtonText:'确认', cancelButtonText:'取消',type:'warning'})
     .then(async () => {
@@ -259,7 +269,7 @@ const delByIds = async () => {
     
     
     <!-- 列表展示 -->
-    <el-table :data="tableData" border style="width: 100%" fit @selection-change="handleSelectionChange">
+    <el-table :data="tableData" border style="width: 100%" fit @selection-change="handleSelectionChange" v-loading="loading">
       <el-table-column type="selection"  align="center" width="35" />
       <el-table-column prop="name" label="姓名" align="center" width="100px" />
       <el-table-column prop="no" label="学号" align="center" width="130px" />
@@ -368,7 +378,7 @@ const delByIds = async () => {
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="最高学历" :label-width="labelWidth">
+          <el-form-item label="最高学历" :label-width="labelWidth" prop="degree">
             <el-select v-model="stu.degree" placeholder="请选择" style="width: 100%;">
               <el-option v-for="degree in degrees" :label="degree.name" :value="degree.value" />
             </el-select>

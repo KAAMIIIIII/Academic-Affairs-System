@@ -6,6 +6,33 @@ from utils.camelize import camelize
 student_bp = Blueprint('student', __name__)
 
 
+def _validate_pagination(page, page_size):
+    """校验分页参数"""
+    if page < 1:
+        page = 1
+    if page_size < 1:
+        page_size = 10
+    if page_size > 100:
+        page_size = 100
+    return page, page_size
+
+
+def _validate_student_fields(data, is_update=False):
+    """校验学员必填字段"""
+    name = (data.get('name') or '').strip()
+    if not name:
+        return False, '学员姓名不能为空'
+    if len(name) < 2 or len(name) > 10:
+        return False, '学员姓名长度应在2到10个字符之间'
+    no = (data.get('no') or '').strip()
+    if not no:
+        return False, '学号不能为空'
+    phone = data.get('phone', '')
+    if phone and not phone.isdigit():
+        return False, '手机号必须为数字'
+    return True, ''
+
+
 @student_bp.route('/students', methods=['GET'])
 @auth_required
 def query_page():
@@ -14,6 +41,7 @@ def query_page():
     name = request.args.get('name', '')
     page = int(request.args.get('page', 1))
     page_size = int(request.args.get('pageSize', 10))
+    page, page_size = _validate_pagination(page, page_size)
 
     where = 'WHERE 1=1'
     params = []
@@ -62,19 +90,24 @@ def query_by_id(id):
         WHERE s.id = ?
     """, (id,)).fetchone()
     conn.close()
-    return jsonify({'code': 1, 'msg': 'success', 'data': camelize(dict(row)) if row else None})
+    if row is None:
+        return jsonify({'code': 0, 'msg': '学员不存在', 'data': None})
+    return jsonify({'code': 1, 'msg': 'success', 'data': camelize(dict(row))})
 
 
 @student_bp.route('/students', methods=['POST'])
 @auth_required
 def add():
     data = request.get_json()
+    valid, err = _validate_student_fields(data)
+    if not valid:
+        return jsonify({'code': 0, 'msg': err, 'data': None})
     conn = get_db()
     cur = conn.execute("""
         INSERT INTO student (name, no, gender, phone, id_card, is_college, address, degree, graduation_date, clazz_id)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     """, (
-        data['name'], data['no'], data.get('gender'), data.get('phone'),
+        data['name'].strip(), data['no'].strip(), data.get('gender'), data.get('phone'),
         data.get('idCard'), data.get('isCollege', 0), data.get('address'),
         data.get('degree'), data.get('graduationDate'), data.get('clazzId')
     ))
@@ -88,18 +121,25 @@ def add():
 @auth_required
 def update():
     data = request.get_json()
+    if not data.get('id'):
+        return jsonify({'code': 0, 'msg': '学员ID不能为空', 'data': None})
+    valid, err = _validate_student_fields(data, is_update=True)
+    if not valid:
+        return jsonify({'code': 0, 'msg': err, 'data': None})
     conn = get_db()
-    conn.execute("""
+    cur = conn.execute("""
         UPDATE student SET name=?, no=?, gender=?, phone=?, id_card=?, is_college=?,
             address=?, degree=?, graduation_date=?, clazz_id=?, update_time=datetime('now','localtime')
         WHERE id=?
     """, (
-        data['name'], data['no'], data.get('gender'), data.get('phone'),
+        data['name'].strip(), data['no'].strip(), data.get('gender'), data.get('phone'),
         data.get('idCard'), data.get('isCollege', 0), data.get('address'),
         data.get('degree'), data.get('graduationDate'), data.get('clazzId'), data['id']
     ))
     conn.commit()
     conn.close()
+    if cur.rowcount == 0:
+        return jsonify({'code': 0, 'msg': '学员不存在', 'data': None})
     return jsonify({'code': 1, 'msg': 'success', 'data': None})
 
 
@@ -107,24 +147,39 @@ def update():
 @auth_required
 def delete(ids):
     id_list = [int(x.strip()) for x in ids.split(',') if x.strip()]
+    if not id_list:
+        return jsonify({'code': 0, 'msg': '请选择要删除的学员', 'data': None})
     conn = get_db()
     conn.execute('BEGIN')
+    deleted = 0
     for sid in id_list:
-        conn.execute('DELETE FROM student WHERE id = ?', (sid,))
+        cur = conn.execute('DELETE FROM student WHERE id = ?', (sid,))
+        deleted += cur.rowcount
     conn.commit()
     conn.close()
-    return jsonify({'code': 1, 'msg': 'success', 'data': None})
+    return jsonify({'code': 1, 'msg': f'成功删除{deleted}名学员', 'data': None})
 
 
 @student_bp.route('/students/violation/<int:id>/<int:score>', methods=['PUT'])
+@student_bp.route('/students/violation/<int:id>/<score>', methods=['PUT'])
 @auth_required
 def violation(id, score):
+    try:
+        score = int(score)
+    except (ValueError, TypeError):
+        return jsonify({'code': 0, 'msg': '扣分必须为有效数字', 'data': None})
+    if score <= 0:
+        return jsonify({'code': 0, 'msg': '扣分必须为正数', 'data': None})
+    if score > 100:
+        return jsonify({'code': 0, 'msg': '单次扣分不能超过100分', 'data': None})
     conn = get_db()
-    conn.execute("""
+    cur = conn.execute("""
         UPDATE student SET violation_count = violation_count + 1, violation_score = violation_score + ?,
             update_time = datetime('now','localtime')
         WHERE id = ?
     """, (score, id))
     conn.commit()
     conn.close()
+    if cur.rowcount == 0:
+        return jsonify({'code': 0, 'msg': '学员不存在', 'data': None})
     return jsonify({'code': 1, 'msg': 'success', 'data': None})

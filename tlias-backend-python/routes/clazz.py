@@ -1,9 +1,51 @@
 from flask import Blueprint, request, jsonify
+from datetime import date
 from database import get_db
 from middleware.auth import auth_required
 from utils.camelize import camelize
 
 clazz_bp = Blueprint('clazz', __name__)
+
+
+def _validate_pagination(page, page_size):
+    """校验分页参数"""
+    if page < 1:
+        page = 1
+    if page_size < 1:
+        page_size = 10
+    if page_size > 100:
+        page_size = 100
+    return page, page_size
+
+
+def _validate_clazz_fields(data, is_update=False):
+    """校验班级字段"""
+    name = (data.get('name') or '').strip()
+    if not name:
+        return False, '班级名称不能为空'
+    if len(name) < 4 or len(name) > 30:
+        return False, '班级名称长度应在4到30个字符之间'
+    room = (data.get('room') or '').strip()
+    if room and (len(room) < 1 or len(room) > 20):
+        return False, '教室名称长度应在1到20个字符之间'
+    begin_date = data.get('beginDate', '')
+    end_date = data.get('endDate', '')
+    if not is_update:
+        if not begin_date:
+            return False, '开课时间不能为空'
+        if not end_date:
+            return False, '结课时间不能为空'
+    if begin_date and end_date:
+        try:
+            begin_d = date.fromisoformat(begin_date)
+            end_d = date.fromisoformat(end_date)
+            if end_d < begin_d:
+                return False, '结课时间不能早于开课时间'
+        except (ValueError, TypeError):
+            return False, '日期格式无效'
+    if not is_update and not data.get('subject'):
+        return False, '学科不能为空'
+    return True, ''
 
 
 @clazz_bp.route('/clazzs/list', methods=['GET'])
@@ -24,6 +66,7 @@ def query_page():
     master_id = request.args.get('masterId')
     page = int(request.args.get('page', 1))
     page_size = int(request.args.get('pageSize', 10))
+    page, page_size = _validate_pagination(page, page_size)
 
     where = 'WHERE 1=1'
     params = []
@@ -75,17 +118,22 @@ def query_by_id(id):
         WHERE c.id = ?
     """, (id,)).fetchone()
     conn.close()
-    return jsonify({'code': 1, 'msg': 'success', 'data': camelize(dict(row)) if row else None})
+    if row is None:
+        return jsonify({'code': 0, 'msg': '班级不存在', 'data': None})
+    return jsonify({'code': 1, 'msg': 'success', 'data': camelize(dict(row))})
 
 
 @clazz_bp.route('/clazzs', methods=['POST'])
 @auth_required
 def add():
     data = request.get_json()
+    valid, err = _validate_clazz_fields(data)
+    if not valid:
+        return jsonify({'code': 0, 'msg': err, 'data': None})
     conn = get_db()
     cur = conn.execute(
         'INSERT INTO clazz (name, room, begin_date, end_date, subject, master_id) VALUES (?, ?, ?, ?, ?, ?)',
-        (data['name'], data.get('room'), data['beginDate'], data['endDate'], data['subject'], data.get('masterId'))
+        (data['name'].strip(), data.get('room', '').strip(), data['beginDate'], data['endDate'], data['subject'], data.get('masterId'))
     )
     conn.commit()
     new_id = cur.lastrowid
@@ -97,12 +145,20 @@ def add():
 @auth_required
 def update():
     data = request.get_json()
+    if not data.get('id'):
+        return jsonify({'code': 0, 'msg': '班级ID不能为空', 'data': None})
+    valid, err = _validate_clazz_fields(data, is_update=True)
+    if not valid:
+        return jsonify({'code': 0, 'msg': err, 'data': None})
     conn = get_db()
-    conn.execute(
+    cur = conn.execute(
         "UPDATE clazz SET name=?, room=?, begin_date=?, end_date=?, subject=?, master_id=?, update_time=datetime('now','localtime') WHERE id=?",
-        (data['name'], data.get('room'), data['beginDate'], data['endDate'], data['subject'], data.get('masterId'), data['id'])
+        (data['name'].strip(), data.get('room', '').strip(), data['beginDate'], data['endDate'], data['subject'], data.get('masterId'), data['id'])
     )
     conn.commit()
+    if cur.rowcount == 0:
+        conn.close()
+        return jsonify({'code': 0, 'msg': '班级不存在', 'data': None})
     conn.close()
     return jsonify({'code': 1, 'msg': 'success', 'data': None})
 
@@ -111,7 +167,9 @@ def update():
 @auth_required
 def delete(id):
     conn = get_db()
-    conn.execute('DELETE FROM clazz WHERE id = ?', (id,))
+    cur = conn.execute('DELETE FROM clazz WHERE id = ?', (id,))
     conn.commit()
     conn.close()
+    if cur.rowcount == 0:
+        return jsonify({'code': 0, 'msg': '班级不存在', 'data': None})
     return jsonify({'code': 1, 'msg': 'success', 'data': None})

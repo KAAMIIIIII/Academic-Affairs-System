@@ -1,7 +1,8 @@
+import os
 import jwt
 from datetime import datetime, timedelta, timezone
 
-SECRET = 'tlias-secret-key-2024-project-intelligent-agriculture'
+SECRET = os.environ.get('JWT_SECRET', 'tlias-secret-key-2024-project-intelligent-agriculture')
 EXPIRATION_HOURS = 24
 
 

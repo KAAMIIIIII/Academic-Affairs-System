@@ -1,28 +1,23 @@
-import { createRouter, createWebHashHistory } from 'vue-router';
-import Index from '@/views/index/index.vue';
-import Clazz from '@/views/clazz/index.vue';
-import Stu from '@/views/stu/index.vue';
-import Dept from '@/views/dept/index.vue';
-import Emp from '@/views/emp/index.vue';
-import StuReport from '@/views/report/stu/index.vue';
-import Login from '@/views/login/index.vue';
-import Layout from '@/views/layout/index.vue';
+import { createRouter, createWebHashHistory } from "vue-router";
 
 const routes = [
   {
-    path: '/',
-    component: Layout,
-    redirect: '/index',
+    path: "/",
+    component: () => import("@/views/layout/index.vue"),
+    redirect: "/index",
     children: [
-      { path: '/index', component: Index },
-      { path: '/clazz', component: Clazz },
-      { path: '/stu', component: Stu },
-      { path: '/dept', component: Dept },
-      { path: '/emp', component: Emp },
-      { path: '/report/stu', component: StuReport }
-    ]
+      { path: "/index", component: () => import("@/views/index/index.vue") },
+      { path: "/clazz", component: () => import("@/views/clazz/index.vue") },
+      { path: "/stu", component: () => import("@/views/stu/index.vue") },
+      { path: "/dept", component: () => import("@/views/dept/index.vue") },
+      { path: "/emp", component: () => import("@/views/emp/index.vue") },
+      {
+        path: "/report/stu",
+        component: () => import("@/views/report/stu/index.vue"),
+      },
+    ],
   },
-  { path: '/login', component: Login }
+  { path: "/login", component: () => import("@/views/login/index.vue") },
 ];
 
 const router = createRouter({
@@ -31,11 +26,11 @@ const router = createRouter({
 });
 
 router.beforeEach((to, from, next) => {
-  const loginUser = localStorage.getItem('loginUser');
-  if (to.path === '/login') {
+  const loginUser = localStorage.getItem("loginUser");
+  if (to.path === "/login") {
     next();
   } else if (!loginUser) {
-    next('/login');
+    next("/login");
   } else {
     next();
   }

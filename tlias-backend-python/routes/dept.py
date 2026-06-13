@@ -24,8 +24,12 @@ def _save_file(file) -> tuple:
 
 
 @dept_bp.route('/depts/file/<filename>')
+@auth_required
 def download_file(filename):
-    return send_from_directory(UPLOAD_DIR, filename, as_attachment=False)
+    try:
+        return send_from_directory(UPLOAD_DIR, filename, as_attachment=False)
+    except Exception:
+        return jsonify({'code': 0, 'msg': '文件不存在', 'data': None}), 404
 
 
 @dept_bp.route('/depts', methods=['GET'])
@@ -43,16 +47,20 @@ def query_by_id(id):
     conn = get_db()
     row = conn.execute('SELECT * FROM dept WHERE id = ?', (id,)).fetchone()
     conn.close()
-    return jsonify({'code': 1, 'msg': 'success', 'data': camelize(dict(row)) if row else None})
+    if row is None:
+        return jsonify({'code': 0, 'msg': '资源不存在', 'data': None})
+    return jsonify({'code': 1, 'msg': 'success', 'data': camelize(dict(row))})
 
 
 @dept_bp.route('/depts', methods=['POST'])
 @auth_required
 def add():
-    name = request.form.get('name', '')
-    url = request.form.get('url', '')
+    name = request.form.get('name', '').strip()
+    url = request.form.get('url', '').strip()
     file = request.files.get('file')
 
+    if not name:
+        return jsonify({'code': 0, 'msg': '资源名称不能为空', 'data': None})
     if not url and not file:
         return jsonify({'code': 0, 'msg': '链接和本地文件至少填写一项', 'data': None})
 
@@ -78,39 +86,56 @@ def add():
 @dept_bp.route('/depts', methods=['PUT'])
 @auth_required
 def update():
-    id_val = request.form.get('id', '')
-    name = request.form.get('name', '')
-    url = request.form.get('url', '')
+    id_val = request.form.get('id', '').strip()
+    name = request.form.get('name', '').strip()
+    url = request.form.get('url', '').strip()
     file = request.files.get('file')
     keep_file = request.form.get('keepFile', '1')  # 未上传新文件时保留旧文件
 
+    if not name:
+        return jsonify({'code': 0, 'msg': '资源名称不能为空', 'data': None})
     if not url and not file and keep_file == '0':
         return jsonify({'code': 0, 'msg': '链接和本地文件至少填写一项', 'data': None})
 
     conn = get_db()
 
     if file:
+        # 上传新文件前先清除旧文件
+        old_row = conn.execute('SELECT file_path FROM dept WHERE id = ?', (id_val,)).fetchone()
+        if old_row and old_row['file_path']:
+            old_path = os.path.join(UPLOAD_DIR, old_row['file_path'])
+            if os.path.exists(old_path):
+                os.remove(old_path)
         try:
             file_path, file_name = _save_file(file)
         except ValueError as e:
             conn.close()
             return jsonify({'code': 0, 'msg': str(e), 'data': None})
-        conn.execute(
+        cur = conn.execute(
             "UPDATE dept SET name=?, url=?, file_path=?, file_name=?, update_time=datetime('now','localtime') WHERE id=?",
             (name, url, file_path, file_name, id_val)
         )
     elif keep_file == '0':
-        conn.execute(
+        # 清除旧文件
+        old_row = conn.execute('SELECT file_path FROM dept WHERE id = ?', (id_val,)).fetchone()
+        if old_row and old_row['file_path']:
+            old_path = os.path.join(UPLOAD_DIR, old_row['file_path'])
+            if os.path.exists(old_path):
+                os.remove(old_path)
+        cur = conn.execute(
             "UPDATE dept SET name=?, url=?, file_path=?, file_name=?, update_time=datetime('now','localtime') WHERE id=?",
             (name, url, '', '', id_val)
         )
     else:
-        conn.execute(
+        cur = conn.execute(
             "UPDATE dept SET name=?, url=?, update_time=datetime('now','localtime') WHERE id=?",
             (name, url, id_val)
         )
 
     conn.commit()
+    if cur.rowcount == 0:
+        conn.close()
+        return jsonify({'code': 0, 'msg': '资源不存在', 'data': None})
     conn.close()
     return jsonify({'code': 1, 'msg': 'success', 'data': None})
 
@@ -118,14 +143,20 @@ def update():
 @dept_bp.route('/depts', methods=['DELETE'])
 @auth_required
 def delete():
+    dept_id = request.args.get('id', '')
+    if not dept_id:
+        return jsonify({'code': 0, 'msg': '资源ID不能为空', 'data': None})
     conn = get_db()
     # 删除前获取文件路径
-    row = conn.execute('SELECT file_path FROM dept WHERE id = ?', (request.args.get('id'),)).fetchone()
-    if row and row['file_path']:
+    row = conn.execute('SELECT file_path FROM dept WHERE id = ?', (dept_id,)).fetchone()
+    if not row:
+        conn.close()
+        return jsonify({'code': 0, 'msg': '资源不存在', 'data': None})
+    if row['file_path']:
         filepath = os.path.join(UPLOAD_DIR, row['file_path'])
         if os.path.exists(filepath):
             os.remove(filepath)
-    conn.execute('DELETE FROM dept WHERE id = ?', (request.args.get('id'),))
+    conn.execute('DELETE FROM dept WHERE id = ?', (dept_id,))
     conn.commit()
     conn.close()
     return jsonify({'code': 1, 'msg': 'success', 'data': None})

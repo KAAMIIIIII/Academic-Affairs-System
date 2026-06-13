@@ -1,5 +1,6 @@
 from flask import Flask, jsonify
 from flask_cors import CORS
+from werkzeug.exceptions import HTTPException
 from database import init_db
 
 app = Flask(__name__)
@@ -24,9 +25,15 @@ app.register_blueprint(student_bp)
 app.register_blueprint(report_bp)
 
 
+@app.errorhandler(HTTPException)
+def handle_http_error(err):
+    return jsonify({'code': 0, 'msg': err.description or str(err), 'data': None}), err.code
+
+
 @app.errorhandler(Exception)
 def handle_error(err):
-    return jsonify({'code': 0, 'msg': str(err) or '服务器内部错误', 'data': None}), 500
+    app.logger.error(f'服务器内部错误: {err}', exc_info=True)
+    return jsonify({'code': 0, 'msg': '服务器内部错误', 'data': None}), 500
 
 
 if __name__ == '__main__':

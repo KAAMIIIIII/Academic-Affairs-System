@@ -1,61 +1,68 @@
 <script setup>
-import { ref } from 'vue'
-import { loginApi } from '@/api/login'
-import { ElMessage } from 'element-plus'
-import { useRouter } from 'vue-router'
+import { ref } from "vue";
+import { loginApi } from "@/api/login";
+import { ElMessage } from "element-plus";
+import { useRouter } from "vue-router";
 
-const loginForm = ref({ username: '', password: '' })
-const loading = ref(false)
-const router = useRouter()
+const loginForm = ref({ username: "", password: "" });
+const loading = ref(false);
+const router = useRouter();
 
 // 演示模式：GitHub Pages 无后端，用本地验证
-const isDemo = window.location.hostname !== 'localhost'
+const isDemo = window.location.hostname !== "localhost";
 
 const fillDemoAccount = () => {
-  loginForm.value = { username: 'admin', password: 'admin123' }
-}
+  loginForm.value = { username: "admin", password: "admin123" };
+};
 
 const login = async () => {
   if (!loginForm.value.username || !loginForm.value.password) {
-    ElMessage.warning('请输入用户名和密码')
-    return
+    ElMessage.warning("请输入用户名和密码");
+    return;
   }
 
-  loading.value = true
-  if (isDemo && loginForm.value.username === 'admin' && loginForm.value.password === 'admin123') {
-    ElMessage.success('登录成功（演示模式）')
-    localStorage.setItem('loginUser', JSON.stringify({ token: 'demo', name: '管理员' }))
-    router.push('/')
-    loading.value = false
-    return
+  loading.value = true;
+  if (
+    isDemo &&
+    loginForm.value.username === "admin" &&
+    loginForm.value.password === "admin123"
+  ) {
+    ElMessage.success("登录成功（演示模式）");
+    localStorage.setItem(
+      "loginUser",
+      JSON.stringify({ token: "demo", name: "管理员" })
+    );
+    router.push("/");
+    loading.value = false;
+    return;
   }
   if (isDemo) {
-    ElMessage.error('演示模式：用户名 admin，密码 admin123')
-    loading.value = false
-    return
+    ElMessage.error("演示模式：用户名 admin，密码 admin123");
+    loading.value = false;
+    return;
   }
   try {
-    const result = await loginApi(loginForm.value)
+    const result = await loginApi(loginForm.value);
     if (result.code) {
-      ElMessage.success('登录成功')
-      localStorage.setItem('loginUser', JSON.stringify(result.data))
-      router.push('/')
+      ElMessage.success("登录成功");
+      localStorage.setItem("loginUser", JSON.stringify(result.data));
+      router.push("/");
     } else {
-      ElMessage.error(result.msg)
+      ElMessage.error(result.msg);
     }
   } catch {
-    ElMessage.error('无法连接后端服务')
+    ElMessage.error("无法连接后端服务");
   } finally {
-    loading.value = false
+    loading.value = false;
   }
-}
+};
 
 const cancel = () => {
   loginForm.value = {
-    username: '',
-    password: ''
-  }
-}
+    username: "",
+    password: "",
+  };
+};
 </script>
 
 <template>
@@ -69,23 +76,10 @@ const cancel = () => {
       </div>
       <h1>智能农业仿真教学管理系统</h1>
       <p>
-        汇聚班级、学员、仿真资源、用户协作与统计分析，
-        为农业仿真实训课程提供清晰高效的教务管理体验。
+        汇聚班级、学员、仿真资源、用户协作与统计分析
+        <br />
+        为农业仿真实训课程提供清晰高效的教务管理体验
       </p>
-      <div class="feature-grid">
-        <div>
-          <strong>Vue 3</strong>
-          <span>组合式 API</span>
-        </div>
-        <div>
-          <strong>Element Plus</strong>
-          <span>后台组件体系</span>
-        </div>
-        <div>
-          <strong>Demo Adapter</strong>
-          <span>可静态部署演示</span>
-        </div>
-      </div>
     </section>
 
     <section class="login-card">
@@ -130,7 +124,12 @@ const cancel = () => {
 
         <div class="actions">
           <el-button size="large" @click="cancel">重置</el-button>
-          <el-button size="large" type="primary" :loading="loading" @click="login">
+          <el-button
+            size="large"
+            type="primary"
+            :loading="loading"
+            @click="login"
+          >
             登录系统
           </el-button>
         </div>
@@ -142,19 +141,22 @@ const cancel = () => {
 <style scoped>
 .login-page {
   min-height: 100vh;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 430px;
+  display: flex;
+  justify-content: space-around;
   align-items: center;
   gap: 56px;
   padding: 56px clamp(24px, 6vw, 92px);
   color: #17352f;
-  background:
-    linear-gradient(115deg, rgba(8, 45, 39, 0.88), rgba(22, 95, 72, 0.64)),
-    url('../../assets/index.jpg') center / cover no-repeat;
+  background: linear-gradient(
+      115deg,
+      rgba(8, 45, 39, 0.88),
+      rgba(22, 95, 72, 0.64)
+    ),
+    url("../../assets/index.jpg") center / cover no-repeat;
 }
 
 .intro {
-  max-width: 680px;
+  max-width: 720px;
   color: #ffffff;
 }
 
@@ -181,7 +183,7 @@ const cancel = () => {
 }
 
 .intro h1 {
-  max-width: 640px;
+  max-width: 720px;
   margin: 0;
   font-size: 58px;
   line-height: 1.06;
@@ -196,38 +198,9 @@ const cancel = () => {
   color: rgba(255, 255, 255, 0.84);
 }
 
-.feature-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  max-width: 640px;
-}
-
-.feature-grid div {
-  min-height: 92px;
-  padding: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(12px);
-}
-
-.feature-grid strong,
-.feature-grid span {
-  display: block;
-}
-
-.feature-grid strong {
-  font-size: 18px;
-}
-
-.feature-grid span {
-  margin-top: 8px;
-  color: rgba(255, 255, 255, 0.72);
-}
-
 .login-card {
   width: 100%;
+  max-width: 450px;
   padding: 34px;
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.94);

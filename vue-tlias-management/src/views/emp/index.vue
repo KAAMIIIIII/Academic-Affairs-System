@@ -15,13 +15,17 @@ onMounted(async () => {
   handleSearch()
 })
 
-//查询员工
+//查询教师
 const handleSearch = async () => {
-  console.log('Search:', searchEmp.value)
-  const result = await queryPageApi(searchEmp.value.name, searchEmp.value.gender, '', '', currentPage.value, pageSize.value);
-  if(result.code){
-    empList.value = result.data.rows
-    total.value = result.data.total
+  loading.value = true
+  try {
+    const result = await queryPageApi(searchEmp.value.name, searchEmp.value.gender, '', '', currentPage.value, pageSize.value);
+    if(result.code){
+      empList.value = result.data.rows
+      total.value = result.data.total
+    }
+  } finally {
+    loading.value = false
   }
 }
 
@@ -36,6 +40,7 @@ const handleReset = () => {
 
 // 示例数据
 const empList = ref([])
+const loading = ref(false)
 
 // 分页配置
 const currentPage = ref(1)
@@ -63,6 +68,7 @@ const getJobTitle = (job) => {
 // 分页处理
 const handleSizeChange = (val) => {
   pageSize.value = val
+  currentPage.value = 1
   handleSearch()
 }
 const handleCurrentChange = (val) => {
@@ -72,27 +78,26 @@ const handleCurrentChange = (val) => {
 
 // 操作处理
 const handleEdit = async (id) => {
-  console.log('Edit:', id)
   const result = await queryInfoApi(id);
   if(result.code){
     dialogVisible.value = true
-    dialogTitle.value = '修改员工'
-    employee.value = result.data
+    dialogTitle.value = '修改教师'
+    employee.value = { ...result.data, password: '' }
   }
 }
 
-// 删除单个员工
+// 删除单个教师
 const handleDelete = async (id) => {
   //弹出一个确认框, 如果确认, 就删除;
-  ElMessageBox.confirm('确定删除该员工吗?', '提示', {
+  ElMessageBox.confirm('确定删除该教师吗?', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning'
   }).then(async () => {
-    // 删除员工
+    // 删除教师
     const result = await deleteEmpApi(id);
     if(result.code){
-      ElMessage.success('删除员工成功')
+      ElMessage.success('删除教师成功')
       handleSearch()
     }else{
       ElMessage.error(result.msg)
@@ -100,19 +105,26 @@ const handleDelete = async (id) => {
   })
 }
 
-//新增员工
+//新增教师
 const addEmp = () => {
   dialogVisible.value = true
-  dialogTitle.value = '新增员工'
+  dialogTitle.value = '新增教师'
   employee.value = {
     username: '',
     name: '',
     gender: '',
-    phone: ''
+    phone: '',
+    job: ''
   }
-  employeeFormRef.value.resetFields()
+  employeeFormRef.value?.resetFields()
 }
 
+//职位列表
+const jobs = ref([
+  { name: '班主任', value: 1 }, { name: '讲师', value: 2 },
+  { name: '学工主管', value: 3 }, { name: '教研主管', value: 4 },
+  { name: '咨询师', value: 5 }
+])
 
 //新增/修改表单
 const employeeFormRef = ref(null)
@@ -120,7 +132,8 @@ const employee = ref({
   username: '',
   name: '',
   gender: '',
-  phone: ''
+  phone: '',
+  job: ''
 })
 
 //表单校验规则
@@ -140,15 +153,18 @@ const rules = ref({
   phone: [
     { required: true, message: '请输入手机号', trigger: 'blur' },
     { pattern: /^1\d{10}$/, message: '请输入有效的手机号', trigger: 'blur' }
+  ],
+  job: [
+    { required: true, message: '请选择职位', trigger: 'change' }
   ]
 });
 
 // 控制弹窗
 const dialogVisible = ref(false)
-const dialogTitle = ref('新增员工')
+const dialogTitle = ref('新增教师')
 
 
-//保存员工信息
+//保存教师信息
 const save = async () => {
   employeeFormRef.value.validate(async valid => {
     if(valid){ // 校验通过
@@ -159,7 +175,7 @@ const save = async () => {
         result = await addEmpApi(employee.value);
       }
       if(result.code){
-        ElMessage.success('新增员工成功')
+        ElMessage.success(dialogTitle.value === '新增教师' ? '新增教师成功' : '修改教师成功')
         dialogVisible.value = false
         handleSearch()
       }else {
@@ -181,15 +197,15 @@ function handleSelectionChange(selection) {
 //批量删除
 const deleteByIds = async () => {
   //弹出一个确认框, 如果确认, 就删除;
-  ElMessageBox.confirm('确定删除选中员工吗?', '提示', {
+  ElMessageBox.confirm('确定删除选中教师吗?', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning'
   }).then(async () => {
-    // 删除员工
+    // 删除教师
     const result = await deleteEmpApi(selectedIds.value);
     if(result.code){
-      ElMessage.success('删除员工成功')
+      ElMessage.success('删除教师成功')
       handleSearch()
     }else{
       ElMessage.error(result.msg)
@@ -200,10 +216,10 @@ const deleteByIds = async () => {
 </script>
 
 <template>
-  <h1>用户管理</h1> <br>
+  <h1>教师管理</h1> <br>
   <el-form :inline="true" :model="searchEmp">
     <el-form-item label="姓名">
-      <el-input v-model="searchEmp.name" placeholder="请输入员工姓名"></el-input>
+      <el-input v-model="searchEmp.name" placeholder="请输入教师姓名"></el-input>
     </el-form-item>
 
     <el-form-item label="性别">
@@ -220,17 +236,23 @@ const deleteByIds = async () => {
   </el-form>
 
 
-  <el-button type="primary" @click="addEmp"> + 新增员工</el-button>
+  <el-button type="primary" @click="addEmp"> + 新增教师</el-button>
   <el-button type="danger" @click="deleteByIds"> - 批量删除</el-button>
   <br><br>
 
   <!-- 表格 -->
-  <el-table :data="empList" border style="width: 100%" @selection-change="handleSelectionChange">
-    <el-table-column type="selection" width="55" align="center"></el-table-column>
+  <el-table :data="empList" border style="width: 100%" @selection-change="handleSelectionChange" v-loading="loading">
+
+    <el-table-column type="selection" width="55" align="center" :selectable="(row) => row.username !== 'admin'"></el-table-column>
     <el-table-column prop="name" label="姓名" width="100" align="center"></el-table-column>
     <el-table-column label="性别" width="60" align="center">
       <template #default="scope" >
         {{ scope.row.gender == 1 ? '男' : '女' }}
+      </template>
+    </el-table-column>
+    <el-table-column label="职位" width="100" align="center">
+      <template #default="scope">
+        {{ getJobTitle(scope.row.job) }}
       </template>
     </el-table-column>
     <el-table-column label="所在班级" width="200" align="center">
@@ -241,15 +263,17 @@ const deleteByIds = async () => {
     </el-table-column>
     <el-table-column label="管理总人数" width="110" align="center">
       <template #default="scope">
-        <span v-if="scope.row.totalStudents">{{ scope.row.totalStudents }}</span>
-        <span v-else style="color: #999;">无</span>
+        <span>{{ scope.row.totalStudents != null ? scope.row.totalStudents : 0 }}</span>
       </template>
     </el-table-column>
     <el-table-column prop="updateTime" label="最后操作时间" width="210" align="center"></el-table-column>
     <el-table-column label="操作" fixed="right" align="center">
       <template #default="scope">
-        <el-button size="small" type="primary" @click="handleEdit(scope.row.id)">编辑</el-button>
-        <el-button size="small" type="danger" @click="handleDelete(scope.row.id)">删除</el-button>
+        <template v-if="scope.row.username !== 'admin'">
+          <el-button size="small" type="primary" @click="handleEdit(scope.row.id)">编辑</el-button>
+          <el-button size="small" type="danger" @click="handleDelete(scope.row.id)">删除</el-button>
+        </template>
+        <span v-else style="color: #999;">系统管理员</span>
       </template>
     </el-table-column>
   </el-table>
@@ -267,7 +291,7 @@ const deleteByIds = async () => {
   >
   </el-pagination>
 
-  <!-- 新增/修改员工的对话框 -->
+  <!-- 新增/修改教师的对话框 -->
   <el-dialog v-model="dialogVisible" :title="dialogTitle">
       <el-form ref="employeeFormRef" :model="employee" :rules="rules" label-width="80px">
         <!-- 基本信息 -->
@@ -275,13 +299,13 @@ const deleteByIds = async () => {
         <el-row :gutter="20">
           <el-col :span="12">
             <el-form-item label="用户名" prop="username">
-              <el-input v-model="employee.username" placeholder="请输入员工用户名，2-20个字"></el-input>
+              <el-input v-model="employee.username" placeholder="请输入教师用户名，2-20个字"></el-input>
             </el-form-item>
           </el-col>
           
           <el-col :span="12">
             <el-form-item label="姓名" prop="name">
-              <el-input v-model="employee.name" placeholder="请输入员工姓名，2-10个字"></el-input>
+              <el-input v-model="employee.name" placeholder="请输入教师姓名，2-10个字"></el-input>
             </el-form-item>
           </el-col>
         </el-row>
@@ -298,7 +322,18 @@ const deleteByIds = async () => {
 
           <el-col :span="12">
             <el-form-item label="手机号" prop="phone">
-              <el-input v-model="employee.phone" placeholder="请输入员工手机号"></el-input>
+              <el-input v-model="employee.phone" placeholder="请输入教师手机号"></el-input>
+            </el-form-item>
+          </el-col>
+        </el-row>
+
+        <!-- 第三行 -->
+        <el-row :gutter="20">
+          <el-col :span="12">
+            <el-form-item label="职位" prop="job">
+              <el-select v-model="employee.job" placeholder="请选择职位" style="width: 100%;">
+                <el-option v-for="job in jobs" :key="job.value" :label="job.name" :value="job.value"></el-option>
+              </el-select>
             </el-form-item>
           </el-col>
         </el-row>

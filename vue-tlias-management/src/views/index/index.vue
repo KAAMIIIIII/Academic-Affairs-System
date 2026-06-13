@@ -1,86 +1,102 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
-import { queryAllApi as queryDeptApi } from '@/api/dept'
-import { queryAllApi as queryEmpApi } from '@/api/emp'
-import { queryPageApi as queryClazzPageApi } from '@/api/clazz'
-import { queryPageApi as queryStudentPageApi } from '@/api/stu'
+import { computed, onMounted, ref } from "vue";
+import { queryAllApi as queryDeptApi } from "@/api/dept";
+import { queryAllApi as queryEmpApi } from "@/api/emp";
+import { queryPageApi as queryClazzPageApi } from "@/api/clazz";
+import { queryPageApi as queryStudentPageApi } from "@/api/stu";
 
-const loading = ref(true)
+const loading = ref(true);
 const stats = ref({
   students: 0,
   clazzs: 0,
   resources: 0,
-  emps: 0
-})
-const latestResources = ref([])
-const latestClazzs = ref([])
+  emps: 0,
+});
+const latestResources = ref([]);
+const latestClazzs = ref([]);
 
 const statCards = computed(() => [
-  { label: '学员总数', value: stats.value.students, icon: 'UserFilled', tone: 'green' },
-  { label: '开设班级', value: stats.value.clazzs, icon: 'School', tone: 'blue' },
-  { label: '仿真资源', value: stats.value.resources, icon: 'FolderOpened', tone: 'amber' },
-  { label: '系统用户', value: stats.value.emps, icon: 'Avatar', tone: 'rose' }
-])
+  {
+    label: "学员总数",
+    value: stats.value.students,
+    icon: "UserFilled",
+    tone: "green",
+  },
+  {
+    label: "开设班级",
+    value: stats.value.clazzs,
+    icon: "School",
+    tone: "blue",
+  },
+  {
+    label: "仿真资源",
+    value: stats.value.resources,
+    icon: "FolderOpened",
+    tone: "amber",
+  },
+  { label: "教师数量", value: stats.value.emps, icon: "Avatar", tone: "rose" },
+]);
 
 const modules = [
   {
-    title: '班级排课与班主任管理',
-    desc: '维护开课周期、教室、学科与负责人。',
-    path: '/clazz',
-    icon: 'Reading'
+    title: "班级排课与班主任管理",
+    desc: "维护开课周期、教室、学科与负责人。",
+    path: "/clazz",
+    icon: "Reading",
   },
   {
-    title: '学员档案与分页筛选',
-    desc: '支持班级、学历、姓名组合查询。',
-    path: '/stu',
-    icon: 'Notebook'
+    title: "学员档案与分页筛选",
+    desc: "支持班级、学历、姓名组合查询。",
+    path: "/stu",
+    icon: "Notebook",
   },
   {
-    title: '仿真资源上传与下载',
-    desc: '兼容链接资源与本地课件文件。',
-    path: '/dept',
-    icon: 'Files'
+    title: "仿真资源上传与下载",
+    desc: "兼容链接资源与本地课件文件。",
+    path: "/dept",
+    icon: "Files",
   },
   {
-    title: '统计图表分析',
-    desc: '基于 ECharts 展示学员分布。',
-    path: '/report/stu',
-    icon: 'DataAnalysis'
-  }
-]
+    title: "统计图表分析",
+    desc: "基于 ECharts 展示学员分布。",
+    path: "/report/stu",
+    icon: "DataAnalysis",
+  },
+];
 
 const formatDate = (value) => {
-  if (!value) return '未设置'
-  return String(value).slice(0, 10)
-}
+  if (!value) return "未设置";
+  return String(value).slice(0, 10);
+};
 
 onMounted(async () => {
   try {
-    const [deptResult, empResult, clazzResult, studentResult] = await Promise.all([
-      queryDeptApi(),
-      queryEmpApi(),
-      queryClazzPageApi('', '', '', '', 1, 6),
-      queryStudentPageApi('', '', '', 1, 1)
-    ])
+    const [deptResult, empResult, clazzResult, studentResult] =
+      await Promise.all([
+        queryDeptApi(),
+        queryEmpApi(),
+        queryClazzPageApi("", "", "", "", 1, 6),
+        queryStudentPageApi("", "", "", 1, 1),
+      ]);
 
     if (deptResult.code) {
-      latestResources.value = deptResult.data.slice(0, 4)
-      stats.value.resources = deptResult.data.length
+      latestResources.value = deptResult.data.slice(0, 4);
+      stats.value.resources = deptResult.data.length;
     }
     if (empResult.code) {
-      stats.value.emps = empResult.data.length
+      stats.value.emps = empResult.data.length;
     }
     if (clazzResult.code) {
-      latestClazzs.value = clazzResult.data.rows.slice(0, 4)
-      stats.value.clazzs = clazzResult.data.total
+      latestClazzs.value = clazzResult.data.rows.slice(0, 4);
+      stats.value.clazzs = clazzResult.data.total;
     }
     if (studentResult.code) {
-      stats.value.students = studentResult.data.total
+      stats.value.students = studentResult.data.total;
     }
   } finally {
-    loading.value = false
+    loading.value = false;
   }
-})
+});
 </script>
 
 <template>
@@ -101,7 +117,12 @@ onMounted(async () => {
     </section>
 
     <section class="stat-grid">
-      <div v-for="item in statCards" :key="item.label" class="stat-card" :class="`tone-${item.tone}`">
+      <div
+        v-for="item in statCards"
+        :key="item.label"
+        class="stat-card"
+        :class="`tone-${item.tone}`"
+      >
         <div class="stat-icon">
           <el-icon>
             <component :is="item.icon" />
@@ -123,7 +144,12 @@ onMounted(async () => {
           </div>
         </div>
         <div class="module-list">
-          <router-link v-for="item in modules" :key="item.path" class="module-item" :to="item.path">
+          <router-link
+            v-for="item in modules"
+            :key="item.path"
+            class="module-item"
+            :to="item.path"
+          >
             <span class="module-icon">
               <el-icon>
                 <component :is="item.icon" />
@@ -147,11 +173,19 @@ onMounted(async () => {
           <router-link to="/clazz">查看全部</router-link>
         </div>
         <div class="timeline-list">
-          <div v-for="item in latestClazzs" :key="item.id" class="timeline-item">
+          <div
+            v-for="item in latestClazzs"
+            :key="item.id"
+            class="timeline-item"
+          >
             <span :class="{ finished: item.status === '已结课' }"></span>
             <div>
               <strong>{{ item.name }}</strong>
-              <small>{{ item.masterName || '未分配班主任' }} · {{ formatDate(item.beginDate) }} 至 {{ formatDate(item.endDate) }}</small>
+              <small
+                >{{ item.masterName || "未分配班主任" }} ·
+                {{ formatDate(item.beginDate) }} 至
+                {{ formatDate(item.endDate) }}</small
+              >
             </div>
             <em>{{ item.status }}</em>
           </div>
@@ -168,10 +202,14 @@ onMounted(async () => {
         <router-link to="/dept">管理资源</router-link>
       </div>
       <div class="resource-list">
-        <div v-for="item in latestResources" :key="item.id" class="resource-item">
+        <div
+          v-for="item in latestResources"
+          :key="item.id"
+          class="resource-item"
+        >
           <div>
             <strong>{{ item.name }}</strong>
-            <span>{{ item.fileName || item.url || '暂无资源地址' }}</span>
+            <span>{{ item.fileName || item.url || "暂无资源地址" }}</span>
           </div>
           <small>{{ formatDate(item.updateTime) }}</small>
         </div>
@@ -195,9 +233,12 @@ onMounted(async () => {
   padding: 30px;
   border-radius: 8px;
   color: #ffffff;
-  background:
-    linear-gradient(90deg, rgba(11, 56, 47, 0.92), rgba(17, 99, 79, 0.42)),
-    url('../../assets/index.jpg') center / cover no-repeat;
+  background: linear-gradient(
+      90deg,
+      rgba(11, 56, 47, 0.92),
+      rgba(17, 99, 79, 0.42)
+    ),
+    url("../../assets/index.jpg") center / cover no-repeat;
   overflow: hidden;
 }
 
@@ -379,7 +420,8 @@ onMounted(async () => {
   color: inherit;
   text-decoration: none;
   background: #f8fbfa;
-  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+  transition: transform 0.18s ease, border-color 0.18s ease,
+    box-shadow 0.18s ease;
 }
 
 .module-item:hover {
