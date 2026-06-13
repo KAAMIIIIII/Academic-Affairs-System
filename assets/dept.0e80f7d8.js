@@ -1,0 +1,1 @@
+import{r as e}from"./request.b73847b0.js";const p="/depts",a=()=>e.get(p),r=t=>e.post(p,t,{headers:{"Content-Type":"multipart/form-data"}}),o=t=>e.get(`${p}/${t}`),n=t=>e.put(p,t,{headers:{"Content-Type":"multipart/form-data"}}),d=t=>e.delete(`${p}?id=${t}`),i=t=>t?`/api/depts/file/${t}`:"";export{o as a,r as b,d,i as g,a as q,n as u};

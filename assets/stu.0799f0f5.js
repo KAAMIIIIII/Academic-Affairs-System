@@ -1,0 +1,1 @@
+import{r as t}from"./request.b73847b0.js";const u=(e,s,a,d,n)=>t.get(`/students?clazzId=${e}&degree=${s}&name=${a}&page=${d}&pageSize=${n}`),o=e=>t.post("/students",e),r=e=>t.get(`/students/${e}`),i=e=>t.put("/students",e),$=e=>t.delete(`/students/${e}`);export{r as a,o as b,$ as d,u as q,i as u};

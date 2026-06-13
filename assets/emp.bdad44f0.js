@@ -1,0 +1,1 @@
+import{r as s}from"./request.b73847b0.js";const o=(e,p,t,a,m,i)=>s.get(`/emps?name=${e}&gender=${p}&begin=${t}&end=${a}&page=${m}&pageSize=${i}`),d=e=>s.post("/emps",e),r=e=>s.get(`/emps/${e}`),g=e=>s.put("/emps",e),$=e=>s.delete(`/emps?ids=${e}`),c=()=>s.get("/emps/list");export{o as a,r as b,d as c,$ as d,c as q,g as u};
